@@ -1,0 +1,199 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Jingle Bells · Boogie piano</title>
+<style>
+body{background:#0b1821;color:#f8f3df;font:16px system-ui;margin:5vh auto;padding:0 4%;max-width:980px}small{letter-spacing:3px;color:#78dfd4}h1{font:italic bold clamp(38px,6vw,68px) Georgia;margin:8px 0 20px}section{display:flex;align-items:center;gap:15px;flex-wrap:wrap;margin:15px 0}button,select{font:inherit;background:#203744;color:inherit;padding:10px 16px;border:0;border-radius:9px;cursor:pointer}#go{background:#ffbf78;color:#16232c;font-weight:bold;width:110px}input{accent-color:#70ddd2;vertical-align:middle}#seek,canvas{width:100%;margin:0}canvas{border-radius:12px;background:#102633}b{color:#74dfda}strong{color:#ffc380}p{color:#b4cad2;line-height:1.6}#bar{margin-left:auto;font-variant-numeric:tabular-nums}
+
+*{box-sizing:border-box}body{margin:18px auto;padding:0 12px 30px}button,select,label{min-height:44px;touch-action:manipulation}button{cursor:pointer;padding:9px 12px}button:disabled{opacity:.55}label{display:flex;align-items:center;gap:6px;flex-wrap:wrap}section{gap:9px;margin:9px 0}input[type=range]{height:32px}input[type=checkbox]{width:19px;height:19px}
+#stage{background:#0b1821;display:flex;flex-direction:column;gap:4px}#cv{display:block;touch-action:none;user-select:none;min-height:0;flex:1;width:100%;height:100%;position:absolute;inset:0}
+#roll{position:relative;height:clamp(245px,44vw,435px)}#transport,#head{display:flex;align-items:center;justify-content:space-between;gap:6px}#transport button{flex:1;min-width:0;width:auto;font-weight:bold}#expand{background:#254554;color:#94f3e5}#head{font-size:14px;color:#a6c5ce;min-height:24px}#bar{color:white;white-space:nowrap}#stage.full{position:fixed;inset:0;z-index:100;width:100%;height:100vh;height:100dvh;padding:max(4px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(6px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));overscroll-behavior:none}
+.full #roll{flex:1;min-height:0}.locked{overflow:hidden;overscroll-behavior:none}#hint{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#seek{touch-action:none}footer{font-size:13px;color:#98b3bf}
+@media(max-width:600px){small{font-size:10px}h1{font-size:32px;margin:4px 0}#head{font-size:12px}#transport button{font-size:15px;padding:8px 3px}#roll{height:45vh}section{justify-content:space-between}#speed,#shuffle{width:36vw}#transport{gap:4px}}
+@media(max-height:460px){#stage.full{gap:0}#seek{height:24px}#head{min-height:20px}}
+</style>
+<small>BOOGIE WOOGIE &nbsp; / &nbsp; PIANO PRACTICE</small><h1>Jingle Bells</h1>
+<main id=stage>
+<div id=head><span id=hint>Swipe up to advance · down to rewind</span><span id=bar></span></div>
+<div id=roll><canvas id=cv width=1200 height=480></canvas></div>
+<input id=seek aria-label=Position type=range min=0 max=64 step=.125 value=0>
+<div id=transport><button id=go disabled>▶ Play</button><button id=reset>■ Stop</button><button id=expand>⛶ Fullscreen</button></div>
+</main><section><label><input id=L type=checkbox checked> <b>Left</b></label><label><input id=R type=checkbox checked> <strong>Right</strong></label></section><section><label>Right hand <select id=level><option value=0>Beginner</option><option value=1 selected>Medium</option><option value=2>Expert</option></select></label>
+<label>Swing <input type=range id=shuffle min=50 max=75 value=66><output id=pct>66%</output></label></section>
+<section><label>Tempo <input id=speed type=range min=40 max=180 value=120> <output id=bpm>120</output> BPM</label><select id=part aria-label=Section><option value=64>Full chorus</option><option value=0>Bars 1–8</option><option value=32>Bars 9–16</option><option value=1>First bar</option></select><label><input type=checkbox id=repeat> Loop</label></section>
+<section><select id=voice aria-label="Piano sound"><option>Yamaha C5 grand</option><option>Warm grand</option><option>Bright boogie grand</option><option>Studio synth</option></select><span id=info>Loading piano samples…</span><button id="savegrand" disabled>Save offline player</button><button id="retry" hidden>Retry samples</button></section>
+<p id=pattern></p><p>At 50% the eighth notes are even. At 66% play long–short on “1 &amp; 2 &amp; 3 &amp; 4 &amp;”. The sixth note returns to the low root. Tap a piano key to hear it.</p>
+<footer>Salamander Grand Piano · Alexander Holm · <a style="color:#78dfd4" href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a> · MP3 samples via Tone.js, pitch and tone adjusted during playback</footer><script>
+let notes=[];const scores=[[[0.0, 0.43, 36, 0, 82], [0, 0.86, 64, 1, 96], [0.5, 0.43, 36, 0, 61], [1.0, 0.43, 39, 0, 72], [1, 0.86, 64, 1, 88], [1.5, 0.43, 40, 0, 65], [2.0, 0.43, 43, 0, 78], [2, 1.8599999999999999, 64, 1, 96], [2.5, 0.43, 36, 0, 62], [3.0, 0.43, 45, 0, 74], [3.5, 0.43, 43, 0, 63], [4.0, 0.43, 36, 0, 82], [4, 0.86, 64, 1, 96], [4.5, 0.43, 36, 0, 61], [5.0, 0.43, 39, 0, 72], [5, 0.86, 64, 1, 88], [5.5, 0.43, 40, 0, 65], [6.0, 0.43, 43, 0, 78], [6, 1.8599999999999999, 64, 1, 96], [6.5, 0.43, 36, 0, 62], [7.0, 0.43, 45, 0, 74], [7.5, 0.43, 43, 0, 63], [8.0, 0.43, 36, 0, 82], [8, 0.86, 64, 1, 96], [8.5, 0.43, 36, 0, 61], [9.0, 0.43, 39, 0, 72], [9, 0.86, 67, 1, 88], [9.5, 0.43, 40, 0, 65], [10.0, 0.43, 43, 0, 78], [10, 0.86, 60, 1, 96], [10.5, 0.43, 36, 0, 62], [11.0, 0.43, 45, 0, 74], [11, 0.86, 62, 1, 88], [11.5, 0.43, 43, 0, 63], [12.0, 0.43, 36, 0, 82], [12, 3.86, 64, 1, 96], [12.5, 0.43, 36, 0, 61], [13.0, 0.43, 39, 0, 72], [13.5, 0.43, 40, 0, 65], [14.0, 0.43, 43, 0, 78], [14.5, 0.43, 36, 0, 62], [15.0, 0.43, 45, 0, 74], [15.5, 0.43, 43, 0, 63], [16.0, 0.43, 41, 0, 82], [16, 0.86, 65, 1, 96], [16.5, 0.43, 41, 0, 61], [17.0, 0.43, 44, 0, 72], [17, 0.86, 65, 1, 88], [17.5, 0.43, 45, 0, 65], [18.0, 0.43, 48, 0, 78], [18, 0.86, 65, 1, 96], [18.5, 0.43, 41, 0, 62], [19.0, 0.43, 50, 0, 74], [19, 0.86, 65, 1, 88], [19.5, 0.43, 48, 0, 63], [20.0, 0.43, 36, 0, 82], [20, 0.86, 65, 1, 96], [20.5, 0.43, 36, 0, 61], [21.0, 0.43, 39, 0, 72], [21, 0.86, 64, 1, 88], [21.5, 0.43, 40, 0, 65], [22.0, 0.43, 43, 0, 78], [22, 0.86, 64, 1, 96], [22.5, 0.43, 36, 0, 62], [23, 0.41, 64, 1, 88], [23.0, 0.43, 45, 0, 74], [23.5, 0.41, 64, 1, 96], [23.5, 0.43, 43, 0, 63], [24.0, 0.43, 43, 0, 82], [24, 0.86, 64, 1, 96], [24.5, 0.43, 43, 0, 61], [25.0, 0.43, 46, 0, 72], [25, 0.86, 62, 1, 88], [25.5, 0.43, 47, 0, 65], [26.0, 0.43, 50, 0, 78], [26, 0.86, 62, 1, 96], [26.5, 0.43, 43, 0, 62], [27.0, 0.43, 52, 0, 74], [27, 0.86, 64, 1, 88], [27.5, 0.43, 50, 0, 63], [28.0, 0.43, 43, 0, 82], [28, 1.8599999999999999, 62, 1, 96], [28.5, 0.43, 43, 0, 61], [29.0, 0.43, 46, 0, 72], [29.5, 0.43, 47, 0, 65], [30.0, 0.43, 50, 0, 78], [30, 1.8599999999999999, 67, 1, 96], [30.5, 0.43, 43, 0, 62], [31.0, 0.43, 52, 0, 74], [31.5, 0.43, 50, 0, 63], [32.0, 0.43, 36, 0, 82], [32, 0.86, 64, 1, 96], [32.5, 0.43, 36, 0, 61], [33.0, 0.43, 39, 0, 72], [33, 0.86, 64, 1, 88], [33.5, 0.43, 40, 0, 65], [34.0, 0.43, 43, 0, 78], [34, 1.8599999999999999, 64, 1, 96], [34.5, 0.43, 36, 0, 62], [35.0, 0.43, 45, 0, 74], [35.5, 0.43, 43, 0, 63], [36.0, 0.43, 36, 0, 82], [36, 0.86, 64, 1, 96], [36.5, 0.43, 36, 0, 61], [37.0, 0.43, 39, 0, 72], [37, 0.86, 64, 1, 88], [37.5, 0.43, 40, 0, 65], [38.0, 0.43, 43, 0, 78], [38, 1.8599999999999999, 64, 1, 96], [38.5, 0.43, 36, 0, 62], [39.0, 0.43, 45, 0, 74], [39.5, 0.43, 43, 0, 63], [40.0, 0.43, 36, 0, 82], [40, 0.86, 64, 1, 96], [40.5, 0.43, 36, 0, 61], [41.0, 0.43, 39, 0, 72], [41, 0.86, 67, 1, 88], [41.5, 0.43, 40, 0, 65], [42.0, 0.43, 43, 0, 78], [42, 0.86, 60, 1, 96], [42.5, 0.43, 36, 0, 62], [43.0, 0.43, 45, 0, 74], [43, 0.86, 62, 1, 88], [43.5, 0.43, 43, 0, 63], [44.0, 0.43, 36, 0, 82], [44, 3.86, 64, 1, 96], [44.5, 0.43, 36, 0, 61], [45.0, 0.43, 39, 0, 72], [45.5, 0.43, 40, 0, 65], [46.0, 0.43, 43, 0, 78], [46.5, 0.43, 36, 0, 62], [47.0, 0.43, 45, 0, 74], [47.5, 0.43, 43, 0, 63], [48.0, 0.43, 41, 0, 82], [48, 0.86, 65, 1, 96], [48.5, 0.43, 41, 0, 61], [49.0, 0.43, 44, 0, 72], [49, 0.86, 65, 1, 88], [49.5, 0.43, 45, 0, 65], [50.0, 0.43, 48, 0, 78], [50, 0.86, 65, 1, 96], [50.5, 0.43, 41, 0, 62], [51.0, 0.43, 50, 0, 74], [51, 0.86, 65, 1, 88], [51.5, 0.43, 48, 0, 63], [52.0, 0.43, 36, 0, 82], [52, 0.86, 65, 1, 96], [52.5, 0.43, 36, 0, 61], [53.0, 0.43, 39, 0, 72], [53, 0.86, 64, 1, 88], [53.5, 0.43, 40, 0, 65], [54.0, 0.43, 43, 0, 78], [54, 0.86, 64, 1, 96], [54.5, 0.43, 36, 0, 62], [55, 0.41, 64, 1, 88], [55.0, 0.43, 45, 0, 74], [55.5, 0.41, 64, 1, 96], [55.5, 0.43, 43, 0, 63], [56.0, 0.43, 43, 0, 82], [56, 0.86, 67, 1, 96], [56.5, 0.43, 43, 0, 61], [57.0, 0.43, 46, 0, 72], [57, 0.86, 67, 1, 88], [57.5, 0.43, 47, 0, 65], [58.0, 0.43, 50, 0, 78], [58, 0.86, 65, 1, 96], [58.5, 0.43, 43, 0, 62], [59.0, 0.43, 52, 0, 74], [59, 0.86, 62, 1, 88], [59.5, 0.43, 50, 0, 63], [60.0, 0.43, 36, 0, 82], [60, 3.86, 60, 1, 96], [60.5, 0.43, 36, 0, 61], [61.0, 0.43, 39, 0, 72], [61.5, 0.43, 40, 0, 65], [62.0, 0.43, 43, 0, 78], [62.5, 0.43, 36, 0, 62], [63.0, 0.43, 45, 0, 74], [63.5, 0.43, 43, 0, 63]], [[0.0, 0.43, 36, 0, 82], [0.0, 0.5, 60, 1, 84], [0.0, 0.5, 64, 1, 98], [0.5, 0.43, 36, 0, 61], [1.0, 0.43, 39, 0, 72], [1.0, 0.5, 60, 1, 84], [1.0, 0.5, 64, 1, 98], [1.5, 0.43, 40, 0, 65], [2.0, 0.43, 43, 0, 78], [2.0, 1.0, 60, 1, 84], [2.0, 1.0, 64, 1, 98], [2.5, 0.43, 36, 0, 62], [3.0, 0.43, 45, 0, 74], [3.0, 0.5, 67, 1, 98], [3.5, 0.43, 43, 0, 63], [3.5, 0.5, 69, 1, 81], [4.0, 0.43, 36, 0, 82], [4.0, 0.5, 60, 1, 84], [4.0, 0.5, 64, 1, 98], [4.5, 0.43, 36, 0, 61], [5.0, 0.43, 39, 0, 72], [5.0, 0.5, 60, 1, 84], [5.0, 0.5, 64, 1, 98], [5.5, 0.43, 40, 0, 65], [6.0, 0.43, 43, 0, 78], [6.0, 1.0, 60, 1, 84], [6.0, 1.0, 64, 1, 98], [6.5, 0.43, 36, 0, 62], [7.0, 0.43, 45, 0, 74], [7.0, 0.5, 62, 1, 98], [7.5, 0.09, 63, 1, 69], [7.5, 0.43, 43, 0, 63], [7.59, 0.41000000000000003, 64, 1, 81], [8.0, 0.43, 36, 0, 82], [8.0, 0.5, 60, 1, 84], [8.0, 0.5, 64, 1, 98], [8.5, 0.43, 36, 0, 61], [9.0, 0.43, 39, 0, 72], [9.0, 0.5, 60, 1, 84], [9.0, 0.5, 67, 1, 98], [9.5, 0.43, 40, 0, 65], [10.0, 0.43, 43, 0, 78], [10.0, 0.5, 60, 1, 98], [10.5, 0.43, 36, 0, 62], [11.0, 0.43, 45, 0, 74], [11.0, 0.5, 59, 1, 84], [11.0, 0.5, 62, 1, 98], [11.5, 0.43, 43, 0, 63], [12.0, 0.43, 36, 0, 82], [12.0, 1.5, 60, 1, 84], [12.0, 1.5, 64, 1, 98], [12.5, 0.43, 36, 0, 61], [13.0, 0.43, 39, 0, 72], [13.5, 0.43, 40, 0, 65], [14.0, 0.43, 43, 0, 78], [14.0, 0.5, 67, 1, 98], [14.5, 0.43, 36, 0, 62], [14.5, 0.5, 69, 1, 81], [15.0, 0.43, 45, 0, 74], [15.0, 0.5, 67, 1, 98], [15.5, 0.43, 43, 0, 63], [15.5, 0.5, 64, 1, 81], [16.0, 0.43, 41, 0, 82], [16.0, 0.5, 57, 1, 84], [16.0, 0.5, 65, 1, 98], [16.5, 0.43, 41, 0, 61], [17.0, 0.43, 44, 0, 72], [17.0, 0.5, 57, 1, 84], [17.0, 0.5, 65, 1, 98], [17.5, 0.43, 45, 0, 65], [18.0, 0.43, 48, 0, 78], [18.0, 0.5, 62, 1, 84], [18.0, 0.5, 65, 1, 98], [18.5, 0.43, 41, 0, 62], [19.0, 0.43, 50, 0, 74], [19.0, 0.5, 62, 1, 84], [19.0, 0.5, 65, 1, 98], [19.5, 0.43, 48, 0, 63], [20.0, 0.43, 36, 0, 82], [20.0, 0.5, 62, 1, 84], [20.0, 0.5, 65, 1, 98], [20.5, 0.43, 36, 0, 61], [21.0, 0.43, 39, 0, 72], [21.0, 0.5, 60, 1, 84], [21.0, 0.5, 64, 1, 98], [21.5, 0.43, 40, 0, 65], [22.0, 0.43, 43, 0, 78], [22.0, 0.5, 60, 1, 84], [22.0, 0.5, 64, 1, 98], [22.5, 0.43, 36, 0, 62], [23.0, 0.43, 45, 0, 74], [23.0, 0.5, 60, 1, 84], [23.0, 0.5, 64, 1, 98], [23.5, 0.43, 43, 0, 63], [23.5, 0.5, 64, 1, 81], [24.0, 0.43, 43, 0, 82], [24.0, 0.5, 59, 1, 84], [24.0, 0.5, 64, 1, 98], [24.5, 0.43, 43, 0, 61], [25.0, 0.43, 46, 0, 72], [25.0, 0.5, 59, 1, 84], [25.0, 0.5, 62, 1, 98], [25.5, 0.43, 47, 0, 65], [26.0, 0.43, 50, 0, 78], [26.0, 0.5, 59, 1, 84], [26.0, 0.5, 62, 1, 98], [26.5, 0.43, 43, 0, 62], [27.0, 0.43, 52, 0, 74], [27.0, 0.5, 59, 1, 84], [27.0, 0.5, 64, 1, 98], [27.5, 0.43, 50, 0, 63], [28.0, 0.43, 43, 0, 82], [28.0, 1.0, 59, 1, 84], [28.0, 1.0, 62, 1, 98], [28.5, 0.43, 43, 0, 61], [29.0, 0.43, 46, 0, 72], [29.0, 0.5, 62, 1, 98], [29.5, 0.43, 47, 0, 65], [29.5, 0.5, 65, 1, 81], [30.0, 0.43, 50, 0, 78], [30.0, 0.5, 59, 1, 84], [30.0, 0.5, 67, 1, 98], [30.5, 0.43, 43, 0, 62], [31.0, 0.43, 52, 0, 74], [31.0, 0.5, 65, 1, 98], [31.5, 0.43, 50, 0, 63], [31.5, 0.5, 62, 1, 81], [32.0, 0.43, 36, 0, 82], [32.0, 0.5, 60, 1, 84], [32.0, 0.5, 64, 1, 98], [32.5, 0.43, 36, 0, 61], [33.0, 0.43, 39, 0, 72], [33.0, 0.5, 60, 1, 84], [33.0, 0.5, 64, 1, 98], [33.5, 0.43, 40, 0, 65], [34.0, 0.43, 43, 0, 78], [34.0, 0.5, 60, 1, 84], [34.0, 0.5, 64, 1, 98], [34.5, 0.43, 36, 0, 62], [35.0, 0.43, 45, 0, 74], [35.0, 0.5, 67, 1, 98], [35.5, 0.43, 43, 0, 63], [35.5, 0.5, 69, 1, 81], [36.0, 0.43, 36, 0, 82], [36.0, 0.5, 60, 1, 84], [36.0, 0.5, 64, 1, 98], [36.5, 0.43, 36, 0, 61], [37.0, 0.43, 39, 0, 72], [37.0, 0.5, 60, 1, 84], [37.0, 0.5, 64, 1, 98], [37.5, 0.43, 40, 0, 65], [38.0, 0.43, 43, 0, 78], [38.0, 1.0, 60, 1, 84], [38.0, 1.0, 64, 1, 98], [38.5, 0.43, 36, 0, 62], [39.0, 0.43, 45, 0, 74], [39.0, 0.5, 67, 1, 98], [39.5, 0.09, 63, 1, 69], [39.5, 0.43, 43, 0, 63], [39.59, 0.41000000000000003, 64, 1, 81], [40.0, 0.43, 36, 0, 82], [40.0, 0.5, 60, 1, 84], [40.0, 0.5, 64, 1, 98], [40.5, 0.43, 36, 0, 61], [41.0, 0.43, 39, 0, 72], [41.0, 0.5, 60, 1, 84], [41.0, 0.5, 67, 1, 98], [41.5, 0.43, 40, 0, 65], [42.0, 0.43, 43, 0, 78], [42.0, 0.5, 60, 1, 98], [42.5, 0.43, 36, 0, 62], [43.0, 0.43, 45, 0, 74], [43.0, 0.5, 59, 1, 84], [43.0, 0.5, 62, 1, 98], [43.5, 0.43, 43, 0, 63], [44.0, 0.43, 36, 0, 82], [44.0, 1.0, 60, 1, 84], [44.0, 1.0, 64, 1, 98], [44.5, 0.43, 36, 0, 61], [45.0, 0.43, 39, 0, 72], [45.0, 0.5, 67, 1, 98], [45.5, 0.43, 40, 0, 65], [45.5, 0.5, 69, 1, 81], [46.0, 0.43, 43, 0, 78], [46.0, 0.5, 70, 1, 98], [46.5, 0.43, 36, 0, 62], [46.5, 0.5, 69, 1, 81], [47.0, 0.43, 45, 0, 74], [47.0, 0.5, 67, 1, 98], [47.5, 0.43, 43, 0, 63], [47.5, 0.5, 64, 1, 81], [48.0, 0.43, 41, 0, 82], [48.0, 0.5, 57, 1, 84], [48.0, 0.5, 65, 1, 98], [48.5, 0.43, 41, 0, 61], [49.0, 0.43, 44, 0, 72], [49.0, 0.5, 57, 1, 84], [49.0, 0.5, 65, 1, 98], [49.5, 0.43, 45, 0, 65], [50.0, 0.43, 48, 0, 78], [50.0, 0.5, 62, 1, 84], [50.0, 0.5, 65, 1, 98], [50.5, 0.43, 41, 0, 62], [51.0, 0.43, 50, 0, 74], [51.0, 0.5, 62, 1, 84], [51.0, 0.5, 65, 1, 98], [51.5, 0.43, 48, 0, 63], [52.0, 0.43, 36, 0, 82], [52.0, 0.5, 62, 1, 84], [52.0, 0.5, 65, 1, 98], [52.5, 0.43, 36, 0, 61], [53.0, 0.43, 39, 0, 72], [53.0, 0.5, 60, 1, 84], [53.0, 0.5, 64, 1, 98], [53.5, 0.43, 40, 0, 65], [54.0, 0.43, 43, 0, 78], [54.0, 0.5, 60, 1, 84], [54.0, 0.5, 64, 1, 98], [54.5, 0.43, 36, 0, 62], [55.0, 0.43, 45, 0, 74], [55.0, 0.5, 60, 1, 84], [55.0, 0.5, 64, 1, 98], [55.5, 0.43, 43, 0, 63], [55.5, 0.5, 64, 1, 81], [56.0, 0.43, 43, 0, 82], [56.0, 0.5, 59, 1, 84], [56.0, 0.5, 67, 1, 98], [56.5, 0.43, 43, 0, 61], [57.0, 0.43, 46, 0, 72], [57.0, 0.5, 59, 1, 84], [57.0, 0.5, 67, 1, 98], [57.5, 0.43, 47, 0, 65], [58.0, 0.43, 50, 0, 78], [58.0, 0.5, 62, 1, 84], [58.0, 0.5, 65, 1, 98], [58.5, 0.43, 43, 0, 62], [59.0, 0.43, 52, 0, 74], [59.0, 0.5, 59, 1, 84], [59.0, 0.5, 62, 1, 98], [59.5, 0.43, 50, 0, 63], [60.0, 0.43, 36, 0, 82], [60.0, 1.0, 60, 1, 98], [60.5, 0.43, 36, 0, 61], [61.0, 0.43, 39, 0, 72], [61.5, 0.43, 40, 0, 65], [61.5, 0.5, 67, 1, 81], [62.0, 0.43, 43, 0, 78], [62.0, 2.0, 60, 1, 84], [62.0, 2.0, 64, 1, 98], [62.5, 0.43, 36, 0, 62], [63.0, 0.43, 45, 0, 74], [63.5, 0.43, 43, 0, 63]], [[0.0, 0.09, 63, 1, 69], [0.0, 0.43, 36, 0, 82], [0.0, 0.5, 60, 1, 84], [0.09, 0.41000000000000003, 64, 1, 98], [0.5, 0.43, 36, 0, 61], [1.0, 0.43, 39, 0, 72], [1.0, 0.5, 60, 1, 84], [1.0, 0.5, 64, 1, 98], [1.5, 0.43, 40, 0, 65], [1.5, 0.5, 67, 1, 81], [2.0, 0.43, 43, 0, 78], [2.0, 1.0, 60, 1, 84], [2.0, 1.0, 64, 1, 98], [2.5, 0.43, 36, 0, 62], [3.0, 0.43, 45, 0, 74], [3.0, 0.5, 69, 1, 98], [3.5, 0.43, 43, 0, 63], [3.5, 0.5, 67, 1, 81], [4.0, 0.43, 36, 0, 82], [4.0, 0.5, 60, 1, 84], [4.0, 0.5, 64, 1, 98], [4.5, 0.43, 36, 0, 61], [5.0, 0.43, 39, 0, 72], [5.0, 0.5, 60, 1, 84], [5.0, 0.5, 64, 1, 98], [5.5, 0.43, 40, 0, 65], [6.0, 0.43, 43, 0, 78], [6.0, 0.5, 60, 1, 84], [6.0, 0.5, 64, 1, 98], [6.5, 0.43, 36, 0, 62], [6.5, 0.5, 67, 1, 81], [7.0, 0.43, 45, 0, 74], [7.0, 0.5, 69, 1, 98], [7.5, 0.43, 43, 0, 63], [7.5, 0.5, 70, 1, 81], [8.0, 0.43, 36, 0, 82], [8.0, 0.5, 60, 1, 84], [8.0, 0.5, 64, 1, 98], [8.5, 0.43, 36, 0, 61], [9.0, 0.43, 39, 0, 72], [9.0, 0.5, 60, 1, 84], [9.0, 0.5, 67, 1, 98], [9.5, 0.43, 40, 0, 65], [9.5, 0.5, 70, 1, 81], [10.0, 0.43, 43, 0, 78], [10.0, 0.5, 60, 1, 98], [10.5, 0.43, 36, 0, 62], [11.0, 0.43, 45, 0, 74], [11.0, 0.5, 59, 1, 84], [11.0, 0.5, 62, 1, 98], [11.5, 0.43, 43, 0, 63], [12.0, 0.09, 63, 1, 69], [12.0, 0.43, 36, 0, 82], [12.0, 1.0, 60, 1, 84], [12.09, 0.91, 64, 1, 98], [12.5, 0.43, 36, 0, 61], [13.0, 0.43, 39, 0, 72], [13.0, 0.5, 67, 1, 98], [13.5, 0.43, 40, 0, 65], [13.5, 0.5, 69, 1, 81], [14.0, 0.43, 43, 0, 78], [14.0, 0.5, 70, 1, 98], [14.5, 0.43, 36, 0, 62], [14.5, 0.5, 72, 1, 81], [15.0, 0.43, 45, 0, 74], [15.0, 0.5, 74, 1, 98], [15.5, 0.43, 43, 0, 63], [15.5, 0.5, 76, 1, 81], [16.0, 0.43, 41, 0, 82], [16.0, 0.5, 69, 1, 84], [16.0, 0.5, 77, 1, 98], [16.5, 0.43, 41, 0, 61], [17.0, 0.43, 44, 0, 72], [17.0, 0.5, 69, 1, 84], [17.0, 0.5, 77, 1, 98], [17.5, 0.43, 45, 0, 65], [17.5, 0.5, 72, 1, 81], [18.0, 0.43, 48, 0, 78], [18.0, 0.5, 69, 1, 84], [18.0, 0.5, 77, 1, 98], [18.5, 0.43, 41, 0, 62], [19.0, 0.43, 50, 0, 74], [19.0, 0.5, 69, 1, 84], [19.0, 0.5, 77, 1, 98], [19.5, 0.43, 48, 0, 63], [20.0, 0.43, 36, 0, 82], [20.0, 0.5, 69, 1, 84], [20.0, 0.5, 77, 1, 98], [20.5, 0.43, 36, 0, 61], [21.0, 0.43, 39, 0, 72], [21.0, 0.5, 67, 1, 84], [21.0, 0.5, 76, 1, 98], [21.5, 0.43, 40, 0, 65], [22.0, 0.43, 43, 0, 78], [22.0, 0.5, 67, 1, 84], [22.0, 0.5, 76, 1, 98], [22.5, 0.43, 36, 0, 62], [23.0, 0.43, 45, 0, 74], [23.0, 0.5, 67, 1, 84], [23.0, 0.5, 76, 1, 98], [23.5, 0.43, 43, 0, 63], [23.5, 0.5, 76, 1, 81], [24.0, 0.43, 43, 0, 82], [24.0, 0.5, 67, 1, 84], [24.0, 0.5, 76, 1, 98], [24.5, 0.43, 43, 0, 61], [25.0, 0.43, 46, 0, 72], [25.0, 0.5, 65, 1, 84], [25.0, 0.5, 74, 1, 98], [25.5, 0.43, 47, 0, 65], [25.5, 0.5, 69, 1, 81], [26.0, 0.43, 50, 0, 78], [26.0, 0.5, 65, 1, 84], [26.0, 0.5, 74, 1, 98], [26.5, 0.43, 43, 0, 62], [27.0, 0.43, 52, 0, 74], [27.0, 0.5, 67, 1, 84], [27.0, 0.5, 76, 1, 98], [27.5, 0.43, 50, 0, 63], [28.0, 0.43, 43, 0, 82], [28.0, 1.0, 65, 1, 84], [28.0, 1.0, 74, 1, 98], [28.5, 0.43, 43, 0, 61], [29.0, 0.43, 46, 0, 72], [29.0, 0.5, 83, 1, 98], [29.5, 0.43, 47, 0, 65], [29.5, 0.5, 74, 1, 81], [30.0, 0.43, 50, 0, 78], [30.0, 0.5, 77, 1, 84], [30.0, 0.5, 79, 1, 98], [30.5, 0.43, 43, 0, 62], [30.5, 0.5, 77, 1, 81], [31.0, 0.43, 52, 0, 74], [31.0, 0.5, 74, 1, 98], [31.5, 0.43, 50, 0, 63], [31.5, 0.5, 83, 1, 81], [32.0, 0.09, 75, 1, 69], [32.0, 0.43, 36, 0, 82], [32.0, 0.5, 72, 1, 84], [32.09, 0.41000000000000003, 76, 1, 98], [32.5, 0.43, 36, 0, 61], [33.0, 0.43, 39, 0, 72], [33.0, 0.5, 67, 1, 84], [33.0, 0.5, 76, 1, 98], [33.5, 0.43, 40, 0, 65], [33.5, 0.5, 79, 1, 81], [34.0, 0.43, 43, 0, 78], [34.0, 1.0, 72, 1, 84], [34.0, 1.0, 76, 1, 98], [34.5, 0.43, 36, 0, 62], [35.0, 0.43, 45, 0, 74], [35.0, 0.5, 79, 1, 98], [35.5, 0.43, 43, 0, 63], [35.5, 0.5, 81, 1, 81], [36.0, 0.43, 36, 0, 82], [36.0, 0.5, 67, 1, 84], [36.0, 0.5, 76, 1, 98], [36.5, 0.43, 36, 0, 61], [36.5, 0.5, 79, 1, 81], [37.0, 0.43, 39, 0, 72], [37.0, 0.5, 67, 1, 84], [37.0, 0.5, 76, 1, 98], [37.5, 0.43, 40, 0, 65], [38.0, 0.43, 43, 0, 78], [38.0, 0.5, 72, 1, 84], [38.0, 0.5, 76, 1, 98], [38.5, 0.43, 36, 0, 62], [38.5, 0.5, 79, 1, 81], [39.0, 0.43, 45, 0, 74], [39.0, 0.5, 81, 1, 98], [39.5, 0.43, 43, 0, 63], [39.5, 0.5, 82, 1, 81], [40.0, 0.43, 36, 0, 82], [40.0, 0.5, 67, 1, 84], [40.0, 0.5, 76, 1, 98], [40.5, 0.43, 36, 0, 61], [41.0, 0.43, 39, 0, 72], [41.0, 0.5, 67, 1, 84], [41.0, 0.5, 79, 1, 98], [41.5, 0.43, 40, 0, 65], [41.5, 0.5, 76, 1, 81], [42.0, 0.43, 43, 0, 78], [42.0, 0.5, 60, 1, 84], [42.0, 0.5, 72, 1, 98], [42.5, 0.43, 36, 0, 62], [43.0, 0.43, 45, 0, 74], [43.0, 0.5, 62, 1, 84], [43.0, 0.5, 74, 1, 98], [43.5, 0.43, 43, 0, 63], [44.0, 0.09, 75, 1, 69], [44.0, 0.43, 36, 0, 82], [44.0, 1.0, 67, 1, 84], [44.09, 0.91, 76, 1, 98], [44.5, 0.43, 36, 0, 61], [45.0, 0.43, 39, 0, 72], [45.0, 0.5, 79, 1, 98], [45.5, 0.43, 40, 0, 65], [45.5, 0.5, 81, 1, 81], [46.0, 0.43, 43, 0, 78], [46.0, 0.5, 82, 1, 98], [46.5, 0.43, 36, 0, 62], [46.5, 0.5, 81, 1, 81], [47.0, 0.43, 45, 0, 74], [47.0, 0.5, 79, 1, 98], [47.5, 0.43, 43, 0, 63], [47.5, 0.5, 76, 1, 81], [48.0, 0.43, 41, 0, 82], [48.0, 0.5, 69, 1, 84], [48.0, 0.5, 77, 1, 98], [48.5, 0.43, 41, 0, 61], [49.0, 0.43, 44, 0, 72], [49.0, 0.5, 69, 1, 84], [49.0, 0.5, 77, 1, 98], [49.5, 0.43, 45, 0, 65], [49.5, 0.5, 81, 1, 81], [50.0, 0.43, 48, 0, 78], [50.0, 0.5, 69, 1, 84], [50.0, 0.5, 77, 1, 98], [50.5, 0.43, 41, 0, 62], [51.0, 0.43, 50, 0, 74], [51.0, 0.5, 69, 1, 84], [51.0, 0.5, 77, 1, 98], [51.5, 0.43, 48, 0, 63], [51.5, 0.5, 72, 1, 81], [52.0, 0.43, 36, 0, 82], [52.0, 0.5, 69, 1, 84], [52.0, 0.5, 77, 1, 98], [52.5, 0.43, 36, 0, 61], [53.0, 0.43, 39, 0, 72], [53.0, 0.5, 67, 1, 84], [53.0, 0.5, 76, 1, 98], [53.5, 0.43, 40, 0, 65], [54.0, 0.43, 43, 0, 78], [54.0, 0.5, 67, 1, 84], [54.0, 0.5, 76, 1, 98], [54.5, 0.43, 36, 0, 62], [55.0, 0.43, 45, 0, 74], [55.0, 0.5, 67, 1, 84], [55.0, 0.5, 76, 1, 98], [55.5, 0.43, 43, 0, 63], [55.5, 0.5, 76, 1, 81], [56.0, 0.43, 43, 0, 82], [56.0, 0.5, 71, 1, 84], [56.0, 0.5, 79, 1, 98], [56.5, 0.43, 43, 0, 61], [57.0, 0.43, 46, 0, 72], [57.0, 0.5, 71, 1, 84], [57.0, 0.5, 79, 1, 98], [57.5, 0.43, 47, 0, 65], [57.5, 0.5, 83, 1, 81], [58.0, 0.43, 50, 0, 78], [58.0, 0.5, 69, 1, 84], [58.0, 0.5, 77, 1, 98], [58.5, 0.43, 43, 0, 62], [59.0, 0.43, 52, 0, 74], [59.0, 0.5, 65, 1, 84], [59.0, 0.5, 74, 1, 98], [59.5, 0.43, 50, 0, 63], [60.0, 0.43, 36, 0, 82], [60.0, 1.0, 60, 1, 84], [60.0, 1.0, 72, 1, 98], [60.5, 0.43, 36, 0, 61], [61.0, 0.43, 39, 0, 72], [61.0, 0.5, 67, 1, 98], [61.5, 0.43, 40, 0, 65], [61.5, 0.5, 69, 1, 81], [62.0, 0.43, 43, 0, 78], [62.0, 0.5, 70, 1, 98], [62.5, 0.43, 36, 0, 62], [62.5, 0.5, 83, 1, 81], [63.0, 0.43, 45, 0, 74], [63.0, 1.0, 60, 1, 84], [63.0, 1.0, 64, 1, 84], [63.0, 1.0, 72, 1, 98], [63.5, 0.43, 43, 0, 63]]], chords='CCCCFCGGCCCCFCGC',x=cv.getContext('2d'),colors=['#73ded5','#ffc17c'],names='C Db D Eb E F Gb G Ab A Bb B'.split(' ')
+let ac,bus,pos=0,start=0,end=64,run=false,origin,rate=2,index=0
+
+const template='<!doctype html>'+document.documentElement.outerHTML
+const recorded={},bank=new Map(),bundled=/*piano-data*/{}
+let grand=false,loading=false
+function soundStatus(){
+ const synth=voice.selectedIndex===3
+ grand=!synth&&bank.size===17
+ go.disabled=!synth&&!grand
+ savegrand.disabled=bank.size!==17
+ savegrand.hidden=!!bundled[36]
+ retry.hidden=loading||bank.size===17
+ info.textContent=synth?'Studio synth':grand?(bundled[36]?'Offline grand ready':'Grand ready')+' · 17 recordings':(loading?'Loading ':'Could not load all recordings · ')+bank.size+'/17'
+}
+voice.onchange=()=>{if(run)jump(clock(),false);soundStatus()}
+function audio(){ac??=new AudioContext();ac.resume()}
+async function loadPiano(){
+ loading=true;soundStatus()
+ try{
+ ac??=new AudioContext()
+ const urls=['https://cdn.jsdelivr.net/gh/Tonejs/audio@master/salamander/','https://tonejs.github.io/audio/salamander/','https://raw.githubusercontent.com/Tonejs/audio/master/salamander/']
+ await Promise.all(Array.from({length:17},async(_,i)=>{
+ const n=36+i*3,file=['C','Ds','Fs','A'][i%4]+(Math.floor(n/12)-1)+'.mp3'
+ if(bank.has(n))return
+ for(const url of urls){
+ try{
+ let bytes
+ if(bundled[n])bytes=Uint8Array.from(atob(bundled[n]),c=>c.charCodeAt(0))
+ else{
+ const r=await fetch(url+file,{signal:AbortSignal.timeout(14000)})
+ if(!r.ok)continue
+ bytes=new Uint8Array(await r.arrayBuffer())
+ }
+ const clip=await ac.decodeAudioData(bytes.buffer.slice(0))
+ if(clip.duration<.3)continue
+ recorded[n]=bytes;bank.set(n,clip);soundStatus();break
+ }catch(e){if(bundled[n])break}
+ }
+ }))
+ }finally{loading=false;soundStatus()}
+}
+retry.onclick=loadPiano
+savegrand.onclick=()=>{
+ const data={}
+ for(const [key,a] of Object.entries(recorded)){
+ let raw=''
+ for(let i=0;i<a.length;i+=16384)raw+=String.fromCharCode(...a.subarray(i,i+16384))
+ data[key]=btoa(raw)
+ }
+ const html=template.replace('/*piano-'+'data*/{}',()=>JSON.stringify(data))
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([html],{type:'text/html;charset=utf-8'}))
+ link.download='SwingBells-Offline.html';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000)
+}
+loadPiano()
+function arrange(){
+ const ratio=shuffle.value/100
+ pct.value=shuffle.value+'%'
+ function warp(t){let f=t%1;return Math.floor(t)+Math.min(f,.5)*2*ratio+Math.max(0,f-.5)*2*(1-ratio)}
+ notes=scores[level.value].map(([t,d,n,h,v])=>[warp(t),(warp(t+d)-warp(t))*(h?.86:.94),n,h,v])
+}
+arrange()
+level.onchange=shuffle.oninput=()=>{let p=clock();arrange();jump(Math.max(start,p))}
+function tone(n,t,d,v,out){
+ if(!grand&&voice.selectedIndex!==3)return
+ if(grand){
+ let root=[...bank.keys()].reduce((a,b)=>Math.abs(a-n)<=Math.abs(b-n)?a:b)
+ if(Math.abs(root-n)<=5){
+ let s=ac.createBufferSource(),g=ac.createGain(),f=ac.createBiquadFilter(),pan=ac.createStereoPanner()
+ s.buffer=bank.get(root);s.playbackRate.value=2**((n-root)/12)
+ f.frequency.value=[1,.55,1.85][voice.selectedIndex]*(1600+12500*(v/110)**3)
+ pan.pan.value=(n-60)/110
+ s.connect(f).connect(pan).connect(g).connect(out)
+ g.gain.setValueAtTime(.68*(v/100)**1.65,t)
+ g.gain.setTargetAtTime(.00001,t+d,n<55?.048:[.085,.115,.065][voice.selectedIndex])
+ s.start(t);s.stop(t+d+.55);return
+ }}
+ for(let [k,a] of [[1,.77],[1.002,.24],[2,.51],[3,.32],[4,.19],[5,.09],[7,.05],[9,.04]]){
+ let o=ac.createOscillator(),g=ac.createGain(),p=g.gain
+ o.frequency.value=440*2**((n-69)/12)*k*(1+.00013*k*k)
+ o.connect(g).connect(out);p.setValueAtTime(.00001,t);p.linearRampToValueAtTime(a*v*.0011,t+.005);p.exponentialRampToValueAtTime(a*v*.0011*Math.exp(-d*(.75+k*.64)),t+d);p.exponentialRampToValueAtTime(.00001,t+d+.09);o.start(t);o.stop(t+d+.1)
+ }}
+function clock(){return run?(ac.currentTime-origin)*rate:pos}
+function jump(p,r=run){
+ if(bus){bus.gain.setTargetAtTime(0,ac.currentTime,.005)}
+ pos=p;run=r;go.textContent=r?'Ⅱ Pause':'▶ Play'
+ if(r){audio();bus=ac.createGain();bus.connect(ac.destination);origin=ac.currentTime+.035-p/rate;index=0
+ while(index<notes.length&&notes[index][0]<p-.0001)index++
+ for(let [t,d,n,h,v] of notes)if(t<p-.0001&&t+d>p+.06&&[L,R][h].checked)tone(n,origin+p/rate,(t+d-p)/rate,v,bus)
+ }}
+go.onclick=()=>jump(clock()>=end?start:Math.max(start,clock()),!run)
+reset.onclick=()=>jump(start,false)
+speed.oninput=()=>{let p=clock();bpm.value=speed.value;rate=speed.value/60;jump(Math.max(start,p))}
+L.onchange=R.onchange=()=>jump(Math.max(start,clock()))
+seek.oninput=()=>jump(+seek.value)
+part.onchange=()=>{let a=+part.value;start=a==32?32:0;end=a==1?4:a==0?32:64;seek.min=start;seek.max=end;jump(start)}
+setInterval(()=>{
+ if(!run)return
+ let p=clock()
+ if(p>=end){jump(repeat.checked?start:end,repeat.checked);return}
+ while(index<notes.length&&notes[index][0]<Math.min(end,p+.14*rate)){
+ let [t,d,n,h,v]=notes[index++];if([L,R][h].checked)tone(n,Math.max(ac.currentTime,origin+t/rate),d/rate,v,bus)
+ }},15)
+let keys=[],w=0
+for(let n=36;n<=83;n++){let black=names[n%12].length>1;keys.push({n,black,c:(w+(black?0:.5))*1200/28});if(!black)w++}
+keys.sort((a,b)=>a.black-b.black)
+function tapKey(e){let r=cv.getBoundingClientRect(),u=(e.clientX-r.left)*1200/r.width,y=(e.clientY-r.top)*cv.height/r.height+480-cv.height;if(y<350)return;let k=keys.slice().reverse().find(k=>Math.abs(k.c-u)<(k.black?13:22)&&(!k.black||y<430));if(k){audio();tone(k.n,ac.currentTime,.48,88,ac.destination)}}
+function box(c,y,w,h,color){x.fillStyle=color;x.beginPath();x.roundRect(c-w/2,y,w,h,5);x.fill()}
+function label(s,c,y,color){x.fillStyle=color;x.textAlign='center';x.font='bold 18px system-ui';x.fillText(s,c,y)}
+
+const panel=document.getElementById('stage'),fullButton=document.getElementById('expand')
+const tip=document.getElementById('hint')
+let drag=null
+function hintText(){
+ tip.textContent=go.disabled?(loading?'Loading grand '+bank.size+'/17':'Exit and retry samples or choose synth'):'↑ Forward · ↓ Rewind'
+}
+function fullView(on){
+ panel.classList.toggle('full',on)
+ document.documentElement.classList.toggle('locked',on)
+ fullButton.textContent=on?'↙ Exit':'⛶ Fullscreen'
+ fullButton.setAttribute('aria-pressed',String(on))
+}
+fullButton.onclick=async()=>{
+ if(panel.classList.contains('full')){
+ fullView(false)
+ if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{})
+ else if(document.webkitFullscreenElement)document.webkitExitFullscreen()
+ return
+ }
+ fullView(true)
+ try{await (panel.requestFullscreen||panel.webkitRequestFullscreen)?.call(panel)}catch{}
+}
+for(const ev of ['fullscreenchange','webkitfullscreenchange'])document.addEventListener(ev,()=>fullView(!!(document.fullscreenElement||document.webkitFullscreenElement)))
+document.addEventListener('keydown',e=>{if(e.key==='Escape')fullView(false)})
+const clampBeat=v=>Math.min(end,Math.max(start,v))
+cv.onpointerdown=e=>{
+ if(drag||e.button!==0)return
+ cv.setPointerCapture(e.pointerId)
+ drag={id:e.pointerId,y:e.clientY,x:e.clientX,beat:clampBeat(clock()),moving:false,playing:run}
+}
+cv.onpointermove=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const dy=drag.y-e.clientY
+ if(!drag.moving&&Math.abs(dy)<7)return
+ if(!drag.moving){drag.moving=true;jump(drag.beat,false)}
+ pos=clampBeat(drag.beat+dy*8/Math.max(120,cv.clientHeight))
+ tip.textContent='Beat '+(1+Math.floor(pos%4))+' · '+pos.toFixed(1)+' / '+end
+}
+cv.onpointerup=cv.onpointercancel=cv.onlostpointercapture=e=>{
+ if(!drag||drag.id!==e.pointerId)return
+ const last=drag;drag=null
+ if(last.moving)jump(pos,last.playing&&pos<end)
+ else if(e.type==='pointerup'&&Math.abs(e.clientX-last.x)<10)tapKey(e)
+}
+function draw(){
+ if(!drag?.moving)hintText()
+ const height=Math.max(340,Math.min(2200,Math.round(1200*cv.clientHeight/Math.max(1,cv.clientWidth))))
+ if(cv.height!==height)cv.height=height
+ x.setTransform(1,0,0,1,0,height-480)
+ const step=Math.max(52,(height-130)/6)
+
+ let p=Math.min(end,Math.max(start,clock())),i=Math.min(end/4-1,Math.floor(p/4)),ch=chords[i],active={}
+ seek.value=p;bar.textContent='Bar '+(i+1)+' / 16   ·   '+ch
+ pattern.textContent='Left hand in '+ch+'     •     '+({C:'C C   /   E♭ E   /   G C   /   A G',F:'F F   /   A♭ A   /   C F   /   D C',G:'G G   /   B♭ B   /   D G   /   E D'})[ch]
+ x.clearRect(0,480-height,1200,height)
+ for(let j=Math.ceil(p);j<p+7;j++){x.fillStyle=j%4?'#203844':'#46616a';x.fillRect(0,350-(j-p)*step,1200,2)}
+ for(let [t,d,n,h] of notes){
+ if(t>=end||t+d<=p||t>p+7||![L,R][h].checked)continue
+ let k=keys.find(k=>k.n==n),y=350-(t+d-p)*step
+ box(k.c,y,k.black?26:37,step*d,colors[h]);if(d>.22)label(names[n%12],k.c,y+Math.min(22,step*d-1),'#11232c');if(t<=p)active[n]=colors[h]
+ }
+ for(let {n,black,c} of keys){box(c,350,black?26:41,black?80:129,active[n]||(black?'#091620':'#f6f2e8'));if(!black)label(names[n%12]+(n%12?'':n/12-1),c,466,'#233441')}
+ requestAnimationFrame(draw)}
+draw()
+</script>
